@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\PlatformController;
 use App\Http\Controllers\Api\AiConversationController;
 use App\Http\Controllers\Api\AiPromptController;
 use App\Http\Controllers\Api\AlertController;
+use App\Http\Controllers\Api\AnalysisReportController;
 use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\CommentController;
@@ -39,6 +40,8 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middle
 
 Route::get('/public/dashboards/{token}', [PublicDashboardController::class, 'show']);
 Route::post('/public/dashboards/{token}/charts/{chart}/data', [PublicDashboardController::class, 'chartData']);
+Route::get('/public/reports/{token}', [AnalysisReportController::class, 'publicShow'])->middleware('throttle:60,1');
+Route::post('/public/reports/{token}/charts/{chart}/data', [AnalysisReportController::class, 'publicChartData'])->middleware('throttle:240,1');
 
 Route::get('/site-settings', [SiteSettingsController::class, 'show']);
 
@@ -171,6 +174,19 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::delete('/charts/{chart}', [ChartController::class, 'destroy']);
     Route::post('/charts/{chart}/data', [ChartController::class, 'data']);
     Route::post('/charts/{chart}/duplicate', [ChartController::class, 'duplicate']);
+
+    // Analysis reports: an analyst's written explanation of their work, around live charts.
+    Route::get('/analysis-reports', [AnalysisReportController::class, 'index']);
+    Route::post('/analysis-reports', [AnalysisReportController::class, 'store']);
+    Route::get('/analysis-reports/chart-options', [AnalysisReportController::class, 'chartOptions']);
+    Route::post('/analysis-reports/ai-draft', [AnalysisReportController::class, 'aiDraft'])->middleware(['throttle:10,1', 'plan:ai']);
+    Route::get('/analysis-reports/{analysisReport}', [AnalysisReportController::class, 'show']);
+    Route::put('/analysis-reports/{analysisReport}', [AnalysisReportController::class, 'update']);
+    Route::delete('/analysis-reports/{analysisReport}', [AnalysisReportController::class, 'destroy']);
+    Route::post('/analysis-reports/{analysisReport}/publish', [AnalysisReportController::class, 'publish']);
+    Route::post('/analysis-reports/{analysisReport}/unpublish', [AnalysisReportController::class, 'unpublish']);
+    Route::post('/analysis-reports/{analysisReport}/share', [AnalysisReportController::class, 'share']);
+    Route::delete('/analysis-reports/{analysisReport}/share', [AnalysisReportController::class, 'unshare']);
 
     Route::get('/alerts', [AlertController::class, 'index']);
     Route::get('/charts/{chart}/alerts', [AlertController::class, 'forChart']);

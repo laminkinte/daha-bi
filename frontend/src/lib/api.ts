@@ -624,8 +624,75 @@ export type Chart = {
     style?: ChartStyle;
   };
   filters: ChartFilter[] | null;
-  position: { x: number; y: number; w: number; h: number } | null;
-  dataset?: Dataset;
+  position: { x: number; y: number; w: number; h: number } | null;
+  dataset?: Dataset;
+  /** The analyst's explanation shown under the chart: what it shows and why it matters. */
+  note?: string | null;
+  note_updated_at?: string | null;
+  note_author?: { id: number; name: string } | null;
+};
+
+/** One piece of an analysis report, in reading order. */
+export type ReportBlock =
+  | { type: "heading"; text: string }
+  | { type: "text"; text: string }
+  | { type: "callout"; text: string; tone: "insight" | "positive" | "risk" }
+  | { type: "chart"; chart_id: number; caption?: string };
+
+/** An analyst's written explanation of their work, around live charts from the workspace. */
+export type AnalysisReport = {
+  id: number;
+  title: string;
+  summary: string | null;
+  status: "draft" | "published";
+  blocks: ReportBlock[];
+  /** Only for the author or a workspace owner/admin. */
+  is_shared: boolean | null;
+  share_token: string | null;
+  author: { id: number; name: string } | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  can_edit: boolean;
+  can_manage: boolean;
+  /** The charts the report shows, keyed by id (a deleted chart is simply missing). */
+  charts: Record<string, Chart>;
+};
+
+export type AnalysisReportSummary = {
+  id: number;
+  title: string;
+  summary: string | null;
+  status: "draft" | "published";
+  is_shared: boolean;
+  chart_count: number;
+  author: { id: number; name: string } | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** A dashboard's charts, offered when placing a chart in a report. */
+export type ReportChartOption = { id: number; name: string; charts: { id: number; title: string; type: ChartType }[] };
+
+export type ReportDraft = {
+  summary: string;
+  sections: { heading: string; body: string }[];
+  key_findings: string[];
+  recommendations: string[];
+  chart_captions: { chart_id: number; caption: string }[];
+};
+
+export type PublicReport = {
+  id: number;
+  title: string;
+  summary: string | null;
+  blocks: ReportBlock[];
+  author: string | null;
+  published_at: string | null;
+  updated_at: string;
+  charts: Record<string, Chart>;
+  branding: Branding | null;
 };
 
 export type DashboardRole = "owner" | "editor" | "viewer";

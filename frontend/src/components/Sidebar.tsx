@@ -54,6 +54,15 @@ function LayersIcon() {
   );
 }
 
+function ReportIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z" />
+      <path d="M14 3v6h6M8 13h8M8 17h5" />
+    </svg>
+  );
+}
+
 function NotebookIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -195,6 +204,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/dashboards", labelKey: "dashboards", icon: DashboardIcon },
       { href: "/chat", labelKey: "aiChat", icon: SparkleIcon },
+      { href: "/reports", labelKey: "reports", icon: ReportIcon },
     ],
   },
   {
@@ -327,7 +337,7 @@ export default function Sidebar({ children }: { children: ReactNode }) {
   }
 
   // The invitation landing page is a standalone screen even for signed-in users.
-  if (!user || ["/invite/", "/share/", "/embed/", "/public/"].some((p) => pathname?.startsWith(p))) return <>{children}</>;
+  if (!user || ["/invite/", "/share/", "/embed/", "/public/", "/report/"].some((p) => pathname?.startsWith(p))) return <>{children}</>;
 
   const notice = user.current_organization ? planNotice(user.current_organization) : null;
   // White-label: a workspace with its own logo or colour sees its brand instead of Daha BI's.

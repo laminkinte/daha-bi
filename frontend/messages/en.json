@@ -2,6 +2,7 @@
   "nav": {
     "dashboards": "Dashboards",
     "aiChat": "AI Chat",
+    "reports": "Reports",
     "datasets": "Datasets",
     "dataSources": "Data Sources",
     "dataModels": "Data Models",

@@ -974,6 +974,82 @@ function ScenarioPanel({
   );
 }
 
+function NoteIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4h16v12H8l-4 4V4Z" />
+      <path d="M8 9h8M8 12h5" />
+    </svg>
+  );
+}
+
+/**
+ * The analyst's note on a chart: what it shows and why it matters. Everyone who opens the
+ * dashboard reads it under the chart; owners and editors write it here.
+ */
+function NotePanel({ chart, editable, onSaved }: { chart: Chart; editable: boolean; onSaved: () => void }) {
+  const tr = useT();
+  const [text, setText] = useState(chart.note ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: string) {
+    setSaving(true);
+    setError(null);
+    try {
+      await api.put(`/charts/${chart.id}`, { note: next });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : tr("Failed to save the note."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="chart-popover absolute end-0 top-full z-30 mt-1.5 w-80 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-3 text-xs shadow-lg">
+      <h4 className="font-medium text-[var(--text-primary)]">{tr("Analyst note")}</h4>
+      <p className="mb-2 mt-0.5 text-[11px] text-[var(--text-muted)]">
+        {editable ? tr("Explain what this chart shows and why it matters. Everyone who opens the dashboard sees it.") : tr("The analyst's explanation of this chart.")}
+      </p>
+      {editable ? (
+        <>
+          <textarea
+            data-autofocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={5}
+            maxLength={2000}
+            placeholder={tr("e.g. Sales dipped in March because the Lagos store closed for renovation; April is back on track.")}
+            className="w-full resize-y rounded-md border border-[var(--border)] bg-transparent px-2 py-1.5 text-[12.5px] leading-5 text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+          />
+          <div className="mt-1 flex items-center justify-between text-[10.5px] text-[var(--text-muted)]">
+            <span>{chart.note_author ? tr("Last written by {name}", { name: chart.note_author.name }) : ""}</span>
+            <span>{text.length}/2000</span>
+          </div>
+          {error && <p className="mt-1.5 text-[var(--status-critical)]">{error}</p>}
+          <div className="mt-2 flex items-center justify-end gap-2">
+            {chart.note && (
+              <button onClick={() => save("")} disabled={saving} className="me-auto text-[var(--status-critical)] disabled:opacity-50">
+                {tr("Remove note")}
+              </button>
+            )}
+            <button
+              onClick={() => save(text)}
+              disabled={saving || text.trim() === (chart.note ?? "")}
+              className="rounded bg-[var(--accent)] px-2.5 py-1 font-medium text-white disabled:opacity-50"
+            >
+              {saving ? tr("Saving…") : tr("Save note")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="whitespace-pre-line text-[12.5px] leading-5 text-[var(--text-primary)]">{chart.note}</p>
+      )}
+    </div>
+  );
+}
+
 export default function ChartCard({
   chart,
   onDeleted,
@@ -1019,7 +1095,8 @@ export default function ChartCard({
   const [value, setValue] = useState("");
   const [manualFilters, setManualFilters] = useState<ChartFilter[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<null | "style" | "alerts" | "goals" | "scenario">(null);
+  const [panel, setPanel] = useState<null | "style" | "alerts" | "goals" | "scenario" | "note">(null);
+  const [noteExpanded, setNoteExpanded] = useState(false);
   const toolsRef = useRef<HTMLDivElement>(null);
 
   // Menus and panels close on outside click or Escape.
@@ -1212,6 +1289,16 @@ export default function ChartCard({
               })}
             </div>
           )}
+          {(editable || chart.note) && (
+            <button
+              onClick={() => openPanel("note")}
+              className={`${TOOL_BTN} relative ${panel === "note" ? TOOL_BTN_ON : chart.note ? "!text-[var(--accent)]" : ""}`}
+              title={chart.note ? tr("Analyst note") : tr("Explain this chart")}
+              aria-label={chart.note ? tr("Analyst note") : tr("Explain this chart")}
+            >
+              <NoteIcon />
+            </button>
+          )}
           {onComment && (
             <button
               onClick={() => onComment(chart)}
@@ -1299,6 +1386,16 @@ export default function ChartCard({
           )}
           {panel === "style" && <ChartStylePanel chart={chart} data={data} onUpdated={() => onUpdated?.()} onClose={() => setPanel(null)} />}
           {panel === "alerts" && <AlertsPanel chart={chart} />}
+          {panel === "note" && (
+            <NotePanel
+              chart={chart}
+              editable={editable}
+              onSaved={() => {
+                setPanel(null);
+                onUpdated?.();
+              }}
+            />
+          )}
           {panel === "goals" && <GoalsPanel chart={chart} />}
           {panel === "scenario" && scenarioData && (
             <ScenarioPanel labels={scenarioData.labels} values={scenarioData.values} format={chart.config.format} currency={chart.config.currency} />
@@ -1380,6 +1477,22 @@ export default function ChartCard({
           />
         )}
       </div>
+
+      {chart.note && (
+        <button
+          type="button"
+          onClick={() => setNoteExpanded((v) => !v)}
+          title={noteExpanded ? tr("Show less") : tr("Read the full note")}
+          className="flex shrink-0 items-start gap-1.5 border-t border-[var(--border)] px-4 py-2 text-start text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-2)]"
+        >
+          <span className="mt-px shrink-0 text-[var(--accent)]">
+            <NoteIcon />
+          </span>
+          <span className={`min-w-0 whitespace-pre-line leading-[1.15rem] ${noteExpanded ? "max-h-40 overflow-y-auto" : "line-clamp-2"}`}>
+            <span className="font-semibold text-[var(--text-primary)]">{tr("Analyst note:")}</span> {chart.note}
+          </span>
+        </button>
+      )}
 
       {data && insight && (
         <div

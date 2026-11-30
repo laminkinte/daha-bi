@@ -209,6 +209,74 @@ class AiPromptService
     }
 
     /**
+     * A first draft of an analysis report, grounded in the real computed results of the charts
+     * the analyst picked. The analyst edits it afterwards; nothing is saved here.
+     *
+     * @param  array<int, array{chart_id: int, chart_title: string, chart_type: string, chart_data: mixed}>  $charts
+     * @return array{summary: string, sections: array<int, array{heading: string, body: string}>, key_findings: string[], recommendations: string[], chart_captions: array<int, array{chart_id: int, caption: string}>}
+     */
+    public function draftReport(string $title, ?string $objective, array $charts): array
+    {
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('GEMINI_API_KEY is not configured.');
+        }
+
+        $chartSummaries = collect($charts)
+            ->map(fn (array $c) => sprintf('- [chart_id %d] "%s" (%s): %s', $c['chart_id'], $c['chart_title'], $c['chart_type'], json_encode($c['chart_data'])))
+            ->implode("\n");
+
+        $prompt = "Report title: \"{$title}\".\n"
+            .($objective ? "The analyst's objective / question: {$objective}\n" : '')
+            ."Charts the analyst wants to explain, with their REAL computed results (not samples):\n{$chartSummaries}\n\n"
+            .'Write the first draft of a professional data-analysis report a data analyst would present to business '
+            .'stakeholders. Ground every claim in the actual numbers above; never invent data. Provide: a 2-3 sentence '
+            .'executive summary; 2-4 sections (for example "Objective", "Data and method", "What the data shows") each '
+            .'with a short heading and 1-3 short paragraphs of plain prose (blank line between paragraphs, no markdown '
+            .'headers); 3-5 key findings, one sentence each, with numbers; 2-4 concrete, actionable recommendations; and '
+            .'for each chart a one-sentence caption saying what the reader should notice (use its chart_id).';
+
+        $response = $this->generate([
+            'system_instruction' => ['parts' => [['text' => 'You are a senior data analyst who writes clear, accurate, well-structured analysis reports.']]],
+            'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'responseSchema' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'summary' => ['type' => 'STRING'],
+                        'sections' => ['type' => 'ARRAY', 'items' => ['type' => 'OBJECT', 'properties' => [
+                            'heading' => ['type' => 'STRING'],
+                            'body' => ['type' => 'STRING'],
+                        ], 'required' => ['heading', 'body']]],
+                        'key_findings' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
+                        'recommendations' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
+                        'chart_captions' => ['type' => 'ARRAY', 'items' => ['type' => 'OBJECT', 'properties' => [
+                            'chart_id' => ['type' => 'INTEGER'],
+                            'caption' => ['type' => 'STRING'],
+                        ], 'required' => ['chart_id', 'caption']]],
+                    ],
+                    'required' => ['summary', 'sections', 'key_findings', 'recommendations'],
+                ],
+            ],
+        ], 60);
+
+        $data = json_decode((string) $this->firstText($response->json()), true);
+        if (! is_array($data) || ! isset($data['summary'])) {
+            throw new RuntimeException('AI response was not in the expected format.');
+        }
+
+        return [
+            'summary' => (string) $data['summary'],
+            'sections' => collect($data['sections'] ?? [])->filter(fn ($s) => is_array($s))
+                ->map(fn ($s) => ['heading' => (string) ($s['heading'] ?? ''), 'body' => (string) ($s['body'] ?? '')])->values()->all(),
+            'key_findings' => array_values(array_map('strval', array_filter($data['key_findings'] ?? [], 'is_scalar'))),
+            'recommendations' => array_values(array_map('strval', array_filter($data['recommendations'] ?? [], 'is_scalar'))),
+            'chart_captions' => collect($data['chart_captions'] ?? [])->filter(fn ($c) => is_array($c) && isset($c['chart_id']))
+                ->map(fn ($c) => ['chart_id' => (int) $c['chart_id'], 'caption' => (string) ($c['caption'] ?? '')])->values()->all(),
+        ];
+    }
+
+    /**
      * A short, concrete "what should I do next" recommendation for a goal in progress — the
      * roadmap's "AI recommendation engine" applied to the one place it's most directly useful.
      * Best-effort: returns '' on any failure, same as interpret()/interpretDashboard().

@@ -25,6 +25,7 @@ class Chart extends Model
         'config',
         'filters',
         'position',
+        'note',
     ];
 
     protected function casts(): array
@@ -33,6 +34,7 @@ class Chart extends Model
             'config' => 'array',
             'filters' => 'array',
             'position' => 'array',
+            'note_updated_at' => 'datetime',
         ];
     }
 
@@ -44,6 +46,12 @@ class Chart extends Model
     public function dataset(): BelongsTo
     {
         return $this->belongsTo(Dataset::class);
+    }
+
+    /** Who last wrote the analyst note shown under the chart. */
+    public function noteAuthor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'note_updated_by');
     }
 
     public function alerts(): HasMany

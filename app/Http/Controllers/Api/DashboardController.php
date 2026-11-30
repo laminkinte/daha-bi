@@ -66,7 +66,7 @@ class DashboardController extends Controller
     {
         $this->authorize('view', $dashboard);
 
-        $dashboard->load('charts.dataset:id,name,columns,updated_at');
+        $dashboard->load(['charts.dataset:id,name,columns,updated_at', 'charts.noteAuthor:id,name']);
 
         $user = $request->user();
         $this->hidePublicLink($dashboard, $user);
@@ -192,7 +192,7 @@ class DashboardController extends Controller
             return [
                 'chart_title' => $chart->title,
                 'chart_type' => $chart->type,
-                'chart_data' => $result ? $this->condense($chart->type, $result) : 'Unable to compute.',
+                'chart_data' => $result ? \App\Support\ChartCondenser::condense($chart->type, $result) : 'Unable to compute.',
             ];
         })->all();
 
@@ -203,51 +203,6 @@ class DashboardController extends Controller
         }
 
         return response()->json(['analysis' => $analysis]);
-    }
-
-    /**
-     * Shrinks a chart's computed result to something worth spending prompt tokens on — the top 8
-     * categories by value for grouped charts, as-is for a KPI, and just a row/point count for the
-     * bulky types (table/scatter/heatmap), matching the same "don't ship the whole payload"
-     * reasoning as DashboardReportService::summarize().
-     */
-    protected function condense(string $chartType, array $result): mixed
-    {
-        if ($chartType === 'gauge') {
-            return $result;
-        }
-
-        if ($chartType === 'feed') {
-            return ['latest' => array_slice($result['items'] ?? [], 0, 5)];
-        }
-
-        if ($chartType === 'kpi' || $chartType === 'table' || $chartType === 'scatter') {
-            if ($chartType === 'table') {
-                return ['row_count' => count($result['rows'] ?? [])];
-            }
-
-            if ($chartType === 'scatter') {
-                return ['point_count' => count($result['points'] ?? [])];
-            }
-
-            return $result;
-        }
-
-        if ($chartType === 'heatmap') {
-            $topCells = collect($result['cells'] ?? [])->sortByDesc('value')->take(8)->values()->all();
-
-            return ['top_cells' => $topCells, 'total_cells' => count($result['cells'] ?? [])];
-        }
-
-        $labels = $result['labels'] ?? [];
-        $values = $result['values'] ?? [];
-        $pairs = collect($labels)->map(fn ($label, $i) => ['label' => $label, 'value' => $values[$i] ?? 0])
-            ->sortByDesc('value')
-            ->take(8)
-            ->values()
-            ->all();
-
-        return ['top' => $pairs, 'category_count' => count($labels)];
     }
 
     public function duplicate(Request $request, Dashboard $dashboard)
@@ -269,6 +224,7 @@ class DashboardController extends Controller
                 'config' => $chart->config,
                 'filters' => $chart->filters,
                 'position' => $chart->position,
+                'note' => $chart->note,
             ]);
         }
 

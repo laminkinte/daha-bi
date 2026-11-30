@@ -2,6 +2,7 @@
   "nav": {
     "dashboards": "Tableaux de bord",
     "aiChat": "Chat IA",
+    "reports": "Rapports",
     "datasets": "Jeux de données",
     "dataSources": "Sources de données",
     "dataModels": "Modèles de données",

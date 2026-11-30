@@ -127,7 +127,8 @@ class Organization extends Model
 
     public function shareLinksUsed(): int
     {
-        return $this->dashboards()->where('is_shared', true)->count();
+        return $this->dashboards()->where('is_shared', true)->count()
+            + AnalysisReport::where('organization_id', $this->id)->where('is_shared', true)->count();
     }
 
     /** Usage next to each limit, for the settings page and upgrade prompts. */

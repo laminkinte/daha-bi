@@ -83,9 +83,19 @@ class ChartController extends Controller
             'config' => ['sometimes', 'array'],
             'filters' => ['nullable', 'array'],
             'position' => ['nullable', 'array'],
+            // The analyst's explanation shown under the chart: what it shows and why it matters.
+            'note' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ]);
 
+        if (array_key_exists('note', $validated)) {
+            $validated['note'] = trim((string) $validated['note']) ?: null;
+            if ($validated['note'] !== $chart->note) {
+                $chart->forceFill(['note_updated_by' => $request->user()->id, 'note_updated_at' => now()]);
+            }
+        }
+
         $chart->update($validated);
+        $chart->load('noteAuthor:id,name');
 
         return $chart;
     }
@@ -110,6 +120,7 @@ class ChartController extends Controller
             'config' => $chart->config,
             'filters' => $chart->filters,
             'position' => $chart->position,
+            'note' => $chart->note,
         ]);
 
         return response()->json($copy->load('dataset:id,name,columns'), 201);

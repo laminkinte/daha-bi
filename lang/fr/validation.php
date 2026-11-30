@@ -122,5 +122,10 @@ return [
         'dataset_id' => 'jeu de données',
         'prompt' => 'demande',
         'message' => 'message',
+        'blocks' => 'blocs',
+        'summary' => 'résumé',
+        'note' => 'note',
+        'objective' => 'objectif',
+        'chart_ids' => 'graphiques',
     ],
 ];
