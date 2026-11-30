@@ -172,6 +172,24 @@ export function ReportHeader({
   );
 }
 
+/** Real writing or a chart; a heading on its own (e.g. left over from a starting layout) is not. */
+export function hasWriting(block: ReportBlock): boolean {
+  return block.type === "chart" || (block.type !== "heading" && !!block.text?.trim());
+}
+
+/**
+ * Headings with nothing under them (until the next heading) are left out when reading, so an
+ * unfilled section of the starting layout never shows as an empty title.
+ */
+export function readableBlocks(blocks: ReportBlock[]): ReportBlock[] {
+  return blocks.filter((block, i) => {
+    if (block.type !== "heading") return hasWriting(block);
+    if (!block.text.trim()) return false;
+    for (let j = i + 1; j < blocks.length && blocks[j].type !== "heading"; j++) if (hasWriting(blocks[j])) return true;
+    return false;
+  });
+}
+
 /** A whole report, read-only: used on the report page (read mode) and the public link. */
 export default function ReportView({
   title,
@@ -193,13 +211,13 @@ export default function ReportView({
   badge?: ReactNode;
 }) {
   const tr = useT();
-  const hasContent = blocks.some((b) => b.type === "chart" || b.text?.trim());
+  const shown = readableBlocks(blocks);
 
   return (
     <article className="space-y-6">
       <ReportHeader title={title} summary={summary} author={author} date={date} badge={badge} />
-      {!hasContent && <p className="text-sm text-[var(--text-muted)]">{tr("This report has no content yet.")}</p>}
-      {blocks.map((block, i) => (
+      {shown.length === 0 && <p className="text-sm text-[var(--text-muted)]">{tr("This report has no content yet.")}</p>}
+      {shown.map((block, i) => (
         <section key={i} data-report-block>
           <ReportBlockView block={block} charts={charts} chartEndpoint={chartEndpoint} />
         </section>

@@ -97,6 +97,8 @@ class AnalysisReportTest extends TestCase
             'title' => 'Q3 sales review',
             'summary' => 'South **leads** revenue.',
             'blocks' => [
+                ['type' => 'heading', 'text' => 'Unfilled section'],
+                ['type' => 'text', 'text' => ''],
                 ['type' => 'heading', 'text' => 'What the data shows'],
                 ['type' => 'chart', 'chart_id' => $chart->id, 'caption' => 'South is the top region.'],
                 ['type' => 'callout', 'text' => 'South is 2.5x North.', 'tone' => 'positive'],
@@ -117,6 +119,7 @@ class AnalysisReportTest extends TestCase
         $this->assertStringContainsString('South leads revenue.', $text);
         $this->assertStringContainsString('Good news: South is 2.5x North.', $text);
         $this->assertStringContainsString('South is the top region.', $text);
+        $this->assertStringNotContainsString('Unfilled section', $text);
         $data = collect($book->getSheet(1)->toArray())->flatten()->all();
         $this->assertContains('South', $data);
         $this->assertContains(250, array_map(fn ($v) => is_numeric($v) ? (int) $v : $v, $data));

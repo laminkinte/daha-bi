@@ -154,9 +154,22 @@ class DashboardExportController extends Controller
         }
 
         $tones = ['insight' => __('Key insight'), 'positive' => __('Good news'), 'risk' => __('Watch out')];
-        foreach ($analysisReport->blocks ?? [] as $block) {
+        $blocks = array_values($analysisReport->blocks ?? []);
+        $hasWriting = fn (array $b) => ($b['type'] ?? '') === 'chart' || (($b['type'] ?? '') !== 'heading' && $plain($b['text'] ?? '') !== '');
+        foreach ($blocks as $i => $block) {
             $type = $block['type'] ?? '';
-            if ($type === 'heading' && $plain($block['text'] ?? '') !== '') {
+            if ($type === 'heading') {
+                // A heading with nothing under it (an unfilled section of the starting layout) is left out.
+                $filled = false;
+                for ($j = $i + 1; $j < count($blocks) && ($blocks[$j]['type'] ?? '') !== 'heading'; $j++) {
+                    if ($hasWriting($blocks[$j])) {
+                        $filled = true;
+                        break;
+                    }
+                }
+                if (! $filled || $plain($block['text'] ?? '') === '') {
+                    continue;
+                }
                 $row++;
                 $write($plain($block['text']), ['bold' => true, 'size' => 13]);
             } elseif ($type === 'text' && $plain($block['text'] ?? '') !== '') {

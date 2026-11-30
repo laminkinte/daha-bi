@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import RequireAuth from "@/components/RequireAuth";
 import { Skeleton } from "@/components/Skeleton";
 import { Modal, BTN_PRIMARY, BTN_SECONDARY, FIELD_INPUT, FIELD_LABEL } from "@/components/Modal";
-import ReportView, { CALLOUT_STYLES, ReportChart } from "@/components/reports/ReportView";
+import ReportView, { CALLOUT_STYLES, ReportChart, hasWriting } from "@/components/reports/ReportView";
 import { useAuth } from "@/lib/auth-context";
 import { downloadReportPdf } from "@/lib/report-export";
 import { api, ApiError, type AnalysisReport, type ReportBlock, type ReportChartOption, type ReportDraft } from "@/lib/api";
@@ -585,7 +585,8 @@ function Editor({ id }: { id: number }) {
   }
 
   const editing = mode === "edit" && report.can_edit;
-  const hasContent = blocks.some((b) => b.type === "chart" || b.text?.trim());
+  // Only real writing counts: an untouched starting layout is replaced by an AI draft, not kept above it.
+  const hasContent = blocks.some(hasWriting);
   const statusBadge = (
     <span className={`rounded-full px-2 py-0.5 text-[10.5px] tracking-normal ${report.status === "published" ? "bg-[var(--status-good)]/12 text-[var(--status-good)]" : "bg-[var(--surface-2)] text-[var(--text-secondary)]"}`}>
       {report.status === "published" ? tr("Published") : tr("Draft")}
