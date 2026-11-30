@@ -90,6 +90,42 @@ class AnalysisReportTest extends TestCase
         $this->getJson("/api/public/reports/{$shareToken}")->assertNotFound();
     }
 
+    public function test_a_report_exports_to_excel_with_its_write_up_and_chart_data(): void
+    {
+        [, $token, $chart] = $this->analystWithChart();
+        $id = $this->asToken($token)->postJson('/api/analysis-reports', [
+            'title' => 'Q3 sales review',
+            'summary' => 'South **leads** revenue.',
+            'blocks' => [
+                ['type' => 'heading', 'text' => 'What the data shows'],
+                ['type' => 'chart', 'chart_id' => $chart->id, 'caption' => 'South is the top region.'],
+                ['type' => 'callout', 'text' => 'South is 2.5x North.', 'tone' => 'positive'],
+            ],
+        ])->json('id');
+
+        $response = $this->asToken($token)->get("/api/analysis-reports/{$id}/export/excel")->assertOk();
+        $this->assertStringContainsString('spreadsheetml', $response->headers->get('Content-Type'));
+
+        $path = tempnam(sys_get_temp_dir(), 'rpt').'.xlsx';
+        file_put_contents($path, $response->streamedContent());
+        $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+        @unlink($path);
+
+        $this->assertSame(['Report', 'Revenue by region'], $book->getSheetNames());
+        $text = collect($book->getSheet(0)->toArray())->flatten()->filter()->implode("\n");
+        $this->assertStringContainsString('Q3 sales review', $text);
+        $this->assertStringContainsString('South leads revenue.', $text);
+        $this->assertStringContainsString('Good news: South is 2.5x North.', $text);
+        $this->assertStringContainsString('South is the top region.', $text);
+        $data = collect($book->getSheet(1)->toArray())->flatten()->all();
+        $this->assertContains('South', $data);
+        $this->assertContains(250, array_map(fn ($v) => is_numeric($v) ? (int) $v : $v, $data));
+
+        // Another workspace can't export it.
+        [, $other] = $this->registerUser('Other');
+        $this->asToken($other)->get("/api/analysis-reports/{$id}/export/excel")->assertForbidden();
+    }
+
     public function test_reports_stay_inside_their_workspace(): void
     {
         [, $tokenA, $chartA] = $this->analystWithChart('Alpha');

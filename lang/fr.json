@@ -142,5 +142,13 @@
     "(and :count more error)": "(et :count autre erreur)",
     "(and :count more errors)": "(et :count autres erreurs)",
     "Pick at least one chart for the AI to explain.": "Choisissez au moins un graphique à faire expliquer par l'IA.",
-    "A chart in this report is not available in this workspace.": "Un graphique de ce rapport n'est pas disponible dans cet espace de travail."
+    "A chart in this report is not available in this workspace.": "Un graphique de ce rapport n'est pas disponible dans cet espace de travail.",
+    "Report": "Rapport",
+    "Executive summary": "Synthèse",
+    "Key insight": "Point clé",
+    "Good news": "Bonne nouvelle",
+    "Watch out": "Attention",
+    "Chart: :title": "Graphique : :title",
+    "data on the sheet \":sheet\"": "données dans la feuille « :sheet »",
+    "This chart is no longer available.": "Ce graphique n'est plus disponible."
 }

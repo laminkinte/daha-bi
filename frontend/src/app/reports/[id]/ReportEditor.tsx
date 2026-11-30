@@ -536,6 +536,20 @@ function Editor({ id }: { id: number }) {
     }
   }
 
+  async function exportExcel() {
+    setBusy("excel");
+    setError(null);
+    try {
+      if (!(await flush())) return;
+      const name = (title || "report").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
+      await api.download(`/analysis-reports/${id}/export/excel`, `${name}.xlsx`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : tr("Failed to export Excel."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const shareUrl = report?.share_token && typeof window !== "undefined" ? `${window.location.origin}/report/${report.share_token}` : null;
 
   async function copyLink() {
@@ -598,6 +612,10 @@ function Editor({ id }: { id: number }) {
         <button onClick={exportPdf} disabled={busy === "pdf"} className={TOOLBAR_BTN}>
           <Icon name="download" />
           {busy === "pdf" ? tr("Exporting…") : tr("PDF")}
+        </button>
+        <button onClick={exportExcel} disabled={busy === "excel"} className={TOOLBAR_BTN}>
+          <Icon name="download" />
+          {busy === "excel" ? tr("Exporting…") : tr("Excel")}
         </button>
         {report.can_manage &&
           (report.is_shared ? (

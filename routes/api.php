@@ -187,6 +187,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/analysis-reports/{analysisReport}/unpublish', [AnalysisReportController::class, 'unpublish']);
     Route::post('/analysis-reports/{analysisReport}/share', [AnalysisReportController::class, 'share']);
     Route::delete('/analysis-reports/{analysisReport}/share', [AnalysisReportController::class, 'unshare']);
+    Route::get('/analysis-reports/{analysisReport}/export/excel', [DashboardExportController::class, 'reportExcel']);
 
     Route::get('/alerts', [AlertController::class, 'index']);
     Route::get('/charts/{chart}/alerts', [AlertController::class, 'forChart']);

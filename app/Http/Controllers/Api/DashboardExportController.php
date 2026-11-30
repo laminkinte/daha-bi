@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AnalysisReport;
 use App\Models\Chart;
 use App\Models\Dashboard;
 use App\Services\ChartDataService;
@@ -66,6 +67,119 @@ class DashboardExportController extends Controller
         }
 
         $filename = Str::slug($dashboard->name ?: 'dashboard').'.xlsx';
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /**
+     * An analysis report as a workbook: a "Report" sheet with the write-up in reading order
+     * (title, summary, headings, text, callouts, chart captions), then one sheet of live data per
+     * chart it shows, the same way a dashboard export does.
+     */
+    public function reportExcel(Request $request, AnalysisReport $analysisReport)
+    {
+        $this->authorize('view', $analysisReport);
+
+        $user = $request->user();
+        $charts = Chart::whereIn('id', $analysisReport->chartIds())
+            ->whereHas('dashboard', fn ($q) => $q->where('organization_id', $analysisReport->organization_id))
+            ->with('dataset.dataSource', 'dashboard')
+            ->get()
+            ->filter(fn (Chart $c) => $user->can('view', $c))
+            ->keyBy('id');
+
+        $spreadsheet = new Spreadsheet();
+        $doc = $spreadsheet->getActiveSheet();
+        $doc->setTitle(mb_substr(__('Report'), 0, 31));
+        $usedTitles = [mb_strtolower($doc->getTitle()) => 1];
+
+        // Chart sheets first, so the write-up can name the sheet each chart's data is on.
+        $sheetFor = [];
+        foreach ($analysisReport->chartIds() as $id) {
+            $chart = $charts->get($id);
+            if (! $chart?->dataset) {
+                continue;
+            }
+            try {
+                $data = $this->chartData->run($chart->dataset, $chart->type, $chart->config ?? [], $chart->filters ?? [], $user);
+            } catch (Throwable $e) {
+                report($e);
+                continue;
+            }
+            $sheet = $spreadsheet->createSheet();
+            $sheet->setTitle($this->uniqueSheetTitle($chart->title, $usedTitles));
+            $this->writeChart($sheet, $chart, $data);
+            $sheetFor[$id] = $sheet->getTitle();
+        }
+
+        $row = 1;
+        $write = function (string $text, array $font = [], bool $wrap = true) use ($doc, &$row) {
+            $doc->setCellValue("A{$row}", $text);
+            $style = $doc->getStyle("A{$row}");
+            $style->getAlignment()->setWrapText($wrap)->setVertical('top');
+            if ($font) {
+                $f = $style->getFont();
+                if (! empty($font['bold'])) {
+                    $f->setBold(true);
+                }
+                if (! empty($font['italic'])) {
+                    $f->setItalic(true);
+                }
+                if (! empty($font['size'])) {
+                    $f->setSize($font['size']);
+                }
+                if (! empty($font['color'])) {
+                    $f->getColor()->setRGB($font['color']);
+                }
+            }
+            $row++;
+        };
+        $plain = fn (?string $t) => trim(preg_replace('/\*\*(.+?)\*\*/u', '$1', (string) $t));
+
+        $write($analysisReport->title, ['bold' => true, 'size' => 16]);
+        $byline = collect([$analysisReport->user?->name, ($analysisReport->published_at ?? $analysisReport->updated_at)?->toDateString()])->filter()->implode(' · ');
+        if ($byline) {
+            $write($byline, ['color' => '6B7280']);
+        }
+        $row++;
+        if ($plain($analysisReport->summary) !== '') {
+            $write(__('Executive summary'), ['bold' => true, 'size' => 12]);
+            $write($plain($analysisReport->summary));
+            $row++;
+        }
+
+        $tones = ['insight' => __('Key insight'), 'positive' => __('Good news'), 'risk' => __('Watch out')];
+        foreach ($analysisReport->blocks ?? [] as $block) {
+            $type = $block['type'] ?? '';
+            if ($type === 'heading' && $plain($block['text'] ?? '') !== '') {
+                $row++;
+                $write($plain($block['text']), ['bold' => true, 'size' => 13]);
+            } elseif ($type === 'text' && $plain($block['text'] ?? '') !== '') {
+                $write($plain($block['text']));
+            } elseif ($type === 'callout' && $plain($block['text'] ?? '') !== '') {
+                $write(($tones[$block['tone'] ?? 'insight'] ?? $tones['insight']).': '.$plain($block['text']), ['bold' => true]);
+            } elseif ($type === 'chart') {
+                $id = (int) ($block['chart_id'] ?? 0);
+                $chart = $charts->get($id);
+                $line = $chart
+                    ? __('Chart: :title', ['title' => $chart->title]).(isset($sheetFor[$id]) ? ' — '.__('data on the sheet ":sheet"', ['sheet' => $sheetFor[$id]]) : '')
+                    : __('This chart is no longer available.');
+                $write($line, ['italic' => true, 'color' => '4B5563']);
+                if ($plain($block['caption'] ?? '') !== '') {
+                    $write($plain($block['caption']), ['italic' => true]);
+                }
+            }
+        }
+
+        $doc->getColumnDimension('A')->setWidth(110);
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $filename = (Str::slug($analysisReport->title) ?: 'report').'.xlsx';
         $writer = new Xlsx($spreadsheet);
 
         return response()->streamDownload(function () use ($writer) {

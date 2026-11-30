@@ -142,5 +142,13 @@
     "(and :count more error)": "(وخطأ آخر واحد)",
     "(and :count more errors)": "(و:count أخطاء أخرى)",
     "Pick at least one chart for the AI to explain.": "اختر رسمًا بيانيًا واحدًا على الأقل ليشرحه الذكاء الاصطناعي.",
-    "A chart in this report is not available in this workspace.": "أحد الرسوم البيانية في هذا التقرير غير متاح في مساحة العمل هذه."
+    "A chart in this report is not available in this workspace.": "أحد الرسوم البيانية في هذا التقرير غير متاح في مساحة العمل هذه.",
+    "Report": "التقرير",
+    "Executive summary": "الملخص التنفيذي",
+    "Key insight": "فكرة رئيسية",
+    "Good news": "خبر جيد",
+    "Watch out": "انتبه",
+    "Chart: :title": "رسم بياني: :title",
+    "data on the sheet \":sheet\"": "البيانات في الورقة «:sheet»",
+    "This chart is no longer available.": "هذا الرسم البياني لم يعد متاحًا."
 }
