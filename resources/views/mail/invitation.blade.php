@@ -22,5 +22,6 @@
         {{ __('This invitation expires on :date and only works for :email.', ['date' => $invitation->expires_at->format('Y-m-d'), 'email' => $invitation->email]) }}
         {{ __("If you weren't expecting it, you can ignore this email.") }}
     </p>
+    @include('mail.partials.developed-by')
 </body>
 </html>

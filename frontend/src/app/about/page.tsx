@@ -39,6 +39,18 @@ export default function AboutPage() {
         </p>
       </section>
 
+      <section className="mx-auto -mt-10 max-w-3xl px-6 pb-16">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] p-6">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">{tr("Who builds Daha BI")}</h2>
+          <p className="mt-2 text-[var(--text-secondary)]">
+            {tr("Daha BI is developed and powered by Daha Smart Tech, the team behind its AI-powered analytics.")}{" "}
+            <a href="https://dahatech.org" target="_blank" rel="noreferrer" className="font-medium text-[var(--accent)] hover:underline">
+              dahatech.org
+            </a>
+          </p>
+        </div>
+      </section>
+
       <section className="border-t border-[var(--border)] bg-[var(--surface-1)] py-16">
         <div className="mx-auto max-w-4xl px-6">
           <h2 className="text-center text-xl font-semibold text-[var(--text-primary)]">{tr("What we believe")}</h2>

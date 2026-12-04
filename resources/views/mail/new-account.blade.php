@@ -26,5 +26,6 @@
     <p style="font-size: 12px; color: #888; line-height: 1.5; margin-top: 24px;">
         Reply to this email to write to {{ $user->name }} directly.
     </p>
+    @include('mail.partials.developed-by')
 </body>
 </html>

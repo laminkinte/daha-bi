@@ -19,5 +19,6 @@
         {{ __("You'll need to be an owner or admin of a Daha BI workspace to accept (creating one is free).") }}
         {{ __('This link expires on :date.', ['date' => $share->expires_at->format('Y-m-d')]) }}
     </p>
+    @include('mail.partials.developed-by')
 </body>
 </html>

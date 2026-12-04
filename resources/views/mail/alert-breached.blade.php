@@ -22,5 +22,6 @@
     </div>
 
     <p style="font-size: 13px; color: #888;">{{ __("You're receiving this because you set an alert on this metric in Daha BI.") }}</p>
+    @include('mail.partials.developed-by')
 </body>
 </html>

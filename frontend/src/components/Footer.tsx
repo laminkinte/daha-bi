@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BrandMark } from "./BrandMark";
+import { DevelopedBy } from "./BrandStyle";
 import { useT } from "@/i18n/ui";
 
 const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
@@ -61,7 +62,14 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
-          <span>&copy; {new Date().getFullYear()} {tr("Daha BI. All rights reserved.")}</span>
+          <span>
+            &copy; {new Date().getFullYear()} {tr("Daha BI. All rights reserved.")}{" "}
+            <DevelopedBy linkClassName="text-[var(--accent)]" />
+            {" · "}
+            <a href="https://dahatech.org" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)]">
+              dahatech.org
+            </a>
+          </span>
           <span>{tr("Built for growing businesses everywhere, from Lagos to London to Lima.")}</span>
         </div>
       </div>

@@ -14,5 +14,6 @@
     @endforeach
 
     <p style="font-size: 13px; color: #888; margin-top: 20px;">{{ __('Sent automatically by Daha BI based on your report schedule.') }}</p>
+    @include('mail.partials.developed-by')
 </body>
 </html>

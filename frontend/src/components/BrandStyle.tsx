@@ -37,11 +37,24 @@ export function BrandLogo({ branding, size = 32 }: { branding: Branding | null |
   );
 }
 
+/** "Developed and powered by Daha Smart Tech", linking to dahatech.org. */
+export function DevelopedBy({ className = "", linkClassName = "" }: { className?: string; linkClassName?: string }) {
+  const tr = useT();
+  return (
+    <span className={className}>
+      {tr("Developed and powered by")}{" "}
+      <a href="https://dahatech.org" target="_blank" rel="noreferrer" className={`font-semibold hover:underline ${linkClassName}`}>
+        Daha Smart Tech
+      </a>
+    </span>
+  );
+}
+
 export function PoweredBy() {
   const tr = useT();
   return (
     <a
-      href="https://github.com/laminkinte/daha-bi"
+      href="https://dahatech.org"
       target="_blank"
       rel="noreferrer"
       className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-secondary)]"

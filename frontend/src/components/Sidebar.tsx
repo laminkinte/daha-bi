@@ -10,7 +10,7 @@ import AdminShell from "./AdminShell";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { BrandMark } from "./BrandMark";
 import NotificationBell from "./NotificationBell";
-import { BrandLogo, BrandStyle } from "./BrandStyle";
+import { BrandLogo, BrandStyle, DevelopedBy } from "./BrandStyle";
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "@/i18n/ui";
 
@@ -563,6 +563,9 @@ export default function Sidebar({ children }: { children: ReactNode }) {
           <LogoutIcon />
           <span className={collapsed ? "md:hidden" : ""}>{t("logOut")}</span>
         </button>
+        <p className={`mt-2 px-3 text-[10.5px] leading-4 text-[var(--text-muted)] ${collapsed ? "md:hidden" : ""}`}>
+          <DevelopedBy linkClassName="text-[var(--text-secondary)]" />
+        </p>
       </div>
     </>
   );

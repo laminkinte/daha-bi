@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "./BrandMark";
+import { DevelopedBy } from "./BrandStyle";
 import { useT } from "@/i18n/ui";
 
 const POINTS = [
@@ -56,7 +57,9 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} {tr("DAHA SMART TECH")}</p>
+        <p className="relative text-xs text-white/60">
+          © {new Date().getFullYear()} · <DevelopedBy linkClassName="text-white/90" />
+        </p>
       </aside>
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
@@ -68,6 +71,9 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
           <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">{title}</h1>
           {subtitle && <div className="mt-1.5 text-sm text-[var(--text-secondary)]">{subtitle}</div>}
           <div className="mt-7">{children}</div>
+          <p className="mt-10 text-center text-xs text-[var(--text-muted)] lg:hidden">
+            <DevelopedBy linkClassName="text-[var(--accent)]" />
+          </p>
         </div>
       </main>
     </div>
