@@ -6,6 +6,7 @@ use App\Models\Chart;
 use App\Models\Dashboard;
 use App\Models\DataSource;
 use App\Models\Dataset;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -14,12 +15,30 @@ class DemoDataSeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::firstOrCreate(
-            ['email' => 'demo@daha.bi'],
-            ['name' => 'Demo User', 'password' => 'password']
-        );
+        // Mirrors AuthController::register: every user belongs to an organization, and
+        // users.current_organization_id / data_sources.organization_id / dashboards.organization_id
+        // are NOT NULL, so the organization has to exist first.
+        $user = User::where('email', 'demo@daha.bi')->first();
 
-        $dataSource = DataSource::create([
+        if (! $user) {
+            $organization = new Organization(['name' => 'Demo User (Personal)']);
+            $organization->forceFill(['account_type' => 'personal'])->save();
+
+            $user = new User();
+            $user->forceFill([
+                'name' => 'Demo User',
+                'email' => 'demo@daha.bi',
+                'password' => 'password',
+                'current_organization_id' => $organization->id,
+            ])->save();
+
+            $organization->members()->attach($user->id, ['role' => 'owner']);
+        }
+
+        $organizationId = $user->current_organization_id;
+
+        $dataSource = DataSource::forceCreate([
+            'organization_id' => $organizationId,
             'user_id' => $user->id,
             'name' => 'Regional Sales (Demo)',
             'type' => 'csv',
@@ -70,7 +89,8 @@ class DemoDataSeeder extends Seeder
 
         $dataset->update(['row_count' => count($rows)]);
 
-        $dashboard = Dashboard::create([
+        $dashboard = Dashboard::forceCreate([
+            'organization_id' => $organizationId,
             'user_id' => $user->id,
             'name' => 'Regional Sales Overview',
             'description' => 'Demo dashboard seeded with sample African-market sales data.',
